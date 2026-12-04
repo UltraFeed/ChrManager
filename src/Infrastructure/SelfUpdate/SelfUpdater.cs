@@ -63,6 +63,12 @@ internal sealed class SelfUpdater : ISelfUpdatePreparation
 			return null;
 		}
 
+		if (release.ReleasePageWithoutChecksum is { } page)
+		{
+			_view.Say(StringId.SelfUpdateManualDownload, release.Version, page);
+			return null;
+		}
+
 		SelfReleaseAsset asset = release.Asset ?? throw new AppFailure(FailureKind.SelfUpdateAssetMissing, AppInfo.ExecutableName);
 		_view.Say(StringId.SelfUpdateAvailable, AppInfo.Version, release.Version);
 		SelfUpdateFiles files = _paths.CreateSelfUpdateFiles();

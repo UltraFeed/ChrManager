@@ -1,6 +1,6 @@
 namespace ChrManager.Application.Models;
 
-internal sealed record SelfRelease (string Version, SelfReleaseAsset? Asset = null);
+internal sealed record SelfRelease (string Version, SelfReleaseAsset? Asset = null, string? ReleasePageWithoutChecksum = null);
 
 internal sealed record SelfReleaseAsset (string Url, string Sha256);
 

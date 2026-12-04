@@ -39,6 +39,7 @@ internal enum StringId
 	SelfUpdateAvailable,
 	SelfUpdateCurrent,
 	SelfUpdateNoRelease,
+	SelfUpdateManualDownload,
 	SelfUpdateRestarting,
 	SelfUpdateRolledBack,
 	SelfUpdateDownloading,

@@ -1,4 +1,5 @@
 {
+	"selfUpdateManualDownload": "ChrManager {0} is available. The release page has no SHA-256 for automatic installation. Download manually at {1}",
 	"operationFinished": "{0} — completed.",
 	"operationInterrupted": "{0} — interrupted.",
 	"ambiguousArchitecture": "The package architecture cannot be determined unambiguously.",

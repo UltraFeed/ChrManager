@@ -1,4 +1,5 @@
 {
+	"selfUpdateManualDownload": "Доступен ChrManager {0}. На странице релиза нет SHA-256 для автоматической установки. Ручная загрузка доступна по ссылке {1}",
 	"operationFinished": "{0} — завершено.",
 	"operationInterrupted": "{0} — прервано.",
 	"ambiguousArchitecture": "Не удалось однозначно определить архитектуру пакета.",

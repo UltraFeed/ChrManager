@@ -43,9 +43,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_VERSION: ${{ steps.version.outputs.value }}
           RELEASE_SHA: ${{ github.sha }}
-        run: >
-          gh release create "v$env:RELEASE_VERSION" --target $env:RELEASE_SHA
-          --title "ChrManager $env:RELEASE_VERSION" --generate-notes
-          tmp/bin/release/ChrManager.exe
-
+        run: |
+          $asset = 'tmp/bin/release/ChrManager.exe'
+          gh release create "v$env:RELEASE_VERSION" --target $env:RELEASE_SHA --title "ChrManager $env:RELEASE_VERSION" --generate-notes $asset
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
