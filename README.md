@@ -92,7 +92,9 @@ Create settings.json beside the executable using this example.
 						"win32k": "0",
 						// Keep normal enterprise-policy handling and upgrade notifications.
 						"ignore_policies": "0",
-						"suppress_false_upgrade_notification": "0"
+						"suppress_false_upgrade_notification": "0",
+						// Disable debug logging
+						"debug_log": "0"
 					},
 					"tabs":
 					{
