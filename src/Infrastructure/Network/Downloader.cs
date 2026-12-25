@@ -1,8 +1,12 @@
+using System.Net;
 using System.Runtime.CompilerServices;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using ChrManager.Application;
 using ChrManager.Application.Contracts;
 using ChrManager.Infrastructure.Persistence;
+using Polly;
+using Polly.Retry;
 
 namespace ChrManager.Infrastructure.Network;
 
@@ -30,6 +34,13 @@ internal sealed class Downloader
 		}
 
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+		Transfer transfer = new(url, target, expectedHash, expectedSize, progress);
+		return await transfer.CreatePipeline().ExecuteAsync(DownloadOnceAsync, transfer, token).ConfigureAwait(false);
+	}
+
+	private async ValueTask<string> DownloadOnceAsync (Transfer transfer, CancellationToken token)
+	{
+		(Uri url, string target, string? expectedHash, long expectedSize, IProgress<DownloadProgress>? progress) = transfer;
 		string partial = target + ".part";
 		PortablePaths.RejectReparsePoints(partial);
 		try
@@ -43,12 +54,12 @@ internal sealed class Downloader
 			await using ConfiguredAsyncDisposable inputLifetime = input.ConfigureAwait(false);
 			using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 			long count = 0;
-			FileStream file = new(partial, FileMode.Create, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous | FileOptions.WriteThrough);
+			FileStream file = new(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous | FileOptions.WriteThrough);
 			await using (file.ConfigureAwait(false))
 			{
 				byte [] buffer = new byte [65536];
 				int read;
-				while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) != 0)
+				while ((read = await ReadNetworkAsync(input, buffer, token).ConfigureAwait(false)) != 0)
 				{
 					await file.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
 					hash.AppendData(buffer, 0, read);
@@ -85,6 +96,72 @@ internal sealed class Downloader
 			{
 				File.Delete(partial);
 			}
+		}
+	}
+
+	private static async ValueTask<int> ReadNetworkAsync (Stream input, Memory<byte> buffer, CancellationToken token)
+	{
+		try
+		{
+			return await input.ReadAsync(buffer, token).ConfigureAwait(false);
+		}
+		catch (IOException error)
+		{
+			throw new HttpRequestException(HttpRequestError.ResponseEnded, null, error);
+		}
+	}
+
+	private sealed record Transfer (Uri Url, string Target, string? ExpectedHash, long ExpectedSize, IProgress<DownloadProgress>? Progress)
+	{
+		private const int MaxRetries = 3;
+
+		public ResiliencePipeline CreatePipeline ()
+		{
+			return new ResiliencePipelineBuilder()
+			.AddRetry(new RetryStrategyOptions
+			{
+				MaxRetryAttempts = MaxRetries,
+				Delay = TimeSpan.FromSeconds(1),
+				BackoffType = DelayBackoffType.Exponential,
+				UseJitter = true,
+				ShouldHandle = ShouldRetry,
+				OnRetry = ReportRetry
+			}).Build();
+		}
+
+		private static ValueTask<bool> ShouldRetry (RetryPredicateArguments<object> args)
+		{
+			Exception? error = args.Outcome.Exception;
+			bool transient = error switch
+			{
+				HttpRequestException { StatusCode: { } status } => status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError,
+				HttpRequestException request => IsTransientConnection(request),
+				OperationCanceledException { InnerException: TimeoutException } => true,
+				AppFailure { Kind: FailureKind.IncompleteDownload } => true,
+				_ => false
+			};
+			return ValueTask.FromResult(transient && !args.Context.CancellationToken.IsCancellationRequested);
+		}
+
+		private static bool IsTransientConnection (HttpRequestException request)
+		{
+			for (Exception? cause = request; cause is not null; cause = cause.InnerException)
+			{
+				if (cause is AuthenticationException)
+				{
+					return false;
+				}
+			}
+
+			return request.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError
+				or HttpRequestError.ResponseEnded or HttpRequestError.HttpProtocolError
+				|| request is { HttpRequestError: HttpRequestError.SecureConnectionError, InnerException: IOException };
+		}
+
+		private ValueTask ReportRetry (OnRetryArguments<object> args)
+		{
+			Progress?.Report(new(0, null, Retry: args.AttemptNumber + 1, MaxRetries: MaxRetries, Delay: args.RetryDelay));
+			return ValueTask.CompletedTask;
 		}
 	}
 

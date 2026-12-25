@@ -47,6 +47,8 @@ internal enum StringId
 	DownloadReceived,
 	DownloadFinished,
 	DownloadInterrupted,
+	DownloadRetry,
+	NetworkSecurityFailure,
 	ChromePlusDownloading,
 	ExceptionDetails,
 	NetworkFailure,

@@ -41,7 +41,9 @@ Create settings.json beside the executable using this example.
 	// Apply verified stable manager updates from GitHub Releases.
 	"selfUpdateEnabled": true,
 	// HTTP attempt/connect timeout in seconds; range: 1..300. Metadata requests have
-	// bounded retries and a total deadline. Package transfer duration is not limited.
+	// bounded retries and a total deadline. Package downloads have no overall deadline.
+	// Transient connection failures and interrupted downloads restart from byte zero
+	// up to three times with exponential backoff and jitter.
 	// The standard .NET system/environment proxy configuration is used automatically.
 	"httpTimeoutSeconds": 30,
 	// null selects Russian for a Russian Windows UI culture, English otherwise.

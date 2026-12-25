@@ -4,9 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ChrManager.Infrastructure.Network;
 
 /// <summary>
-/// The two HttpClients of the process. The feed client gets the standard resilience
-/// pipeline (retries with backoff, circuit breaker, timeouts); a package download is
-/// deliberately unbounded and is only stopped by cancellation.
+/// Metadata uses the standard HTTP resilience pipeline. Downloader retries the
+/// entire streamed transfer, so the download client only limits connection time.
 /// </summary>
 internal sealed class HttpClientProvider : IDisposable
 {

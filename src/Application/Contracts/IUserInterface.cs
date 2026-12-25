@@ -16,7 +16,7 @@ internal interface IOperationProgress : IProgress<double>, IAsyncDisposable
 	public void Complete ();
 }
 
-internal readonly record struct DownloadProgress (long Received, long? Total, bool Complete = false);
+internal readonly record struct DownloadProgress (long Received, long? Total, bool Complete = false, int Retry = 0, int MaxRetries = 0, TimeSpan Delay = default);
 
 internal interface IDownloadProgress : IProgress<DownloadProgress>, IAsyncDisposable;
 

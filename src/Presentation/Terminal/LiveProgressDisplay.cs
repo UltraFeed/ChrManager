@@ -16,7 +16,7 @@ internal sealed class LiveProgressDisplay : IAsyncDisposable
 	{
 		_title = title;
 		_operation = operation;
-		if (AnsiConsole.Profile.Capabilities is { Interactive: true, Ansi: true })
+		if (IsLive)
 		{
 			_worker = RenderAsync();
 		}
@@ -26,6 +26,8 @@ internal sealed class LiveProgressDisplay : IAsyncDisposable
 			_worker = Task.CompletedTask;
 		}
 	}
+
+	public bool IsLive { get; } = AnsiConsole.Profile.Capabilities is { Interactive: true, Ansi: true };
 
 	public void Report (string suffix)
 	{

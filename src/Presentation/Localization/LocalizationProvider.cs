@@ -71,7 +71,8 @@ internal sealed partial class LocalizationProvider
 
 		StringId id = exception switch
 		{
-			HttpRequestException => StringId.NetworkFailure,
+			System.Security.Authentication.AuthenticationException => StringId.NetworkSecurityFailure,
+			HttpRequestException or HttpIOException or System.Net.Sockets.SocketException => StringId.NetworkFailure,
 			UnauthorizedAccessException => StringId.FileAccessDenied,
 			IOException => StringId.FileOperationFailed,
 			InvalidDataException => StringId.InvalidData,

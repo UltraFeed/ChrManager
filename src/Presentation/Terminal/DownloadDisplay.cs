@@ -25,6 +25,18 @@ internal sealed class DownloadDisplay : IDownloadProgress
 			_progress = value;
 		}
 
+		if (value.Retry > 0)
+		{
+			string retry = _language.Format(StringId.DownloadRetry, value.Retry, value.MaxRetries, value.Delay.TotalSeconds);
+			_display.Report(" " + retry);
+			if (!_display.IsLive)
+			{
+				_display.Write(_title + " — " + retry);
+			}
+
+			return;
+		}
+
 		string suffix = value.Total is > 0
 			? LiveProgressDisplay.Bar(value.Received * 100d / value.Total.Value)
 			: _language.Format(StringId.DownloadReceived, string.Empty, value.Received);
