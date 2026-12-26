@@ -2,7 +2,7 @@
 
 	<!-- Assembly metadata -->
 	<PropertyGroup>
-		<Version>1.0.3</Version>
+		<Version>1.0.4</Version>
 	</PropertyGroup>
 
 	<!-- Paths and output directories -->
