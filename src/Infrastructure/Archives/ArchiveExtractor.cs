@@ -32,10 +32,13 @@ internal static class ArchiveExtractor
 
 		_ = Directory.CreateDirectory(target);
 		long total = entries.Where(e => !e.IsDirectory).Sum(e => e.Size), done = 0;
-		IAsyncArchive archive = await ArchiveFactory.OpenAsyncArchive(archivePath, cancellationToken: token).ConfigureAwait(false);
+		ReaderOptions options = new() { CheckCrc = true };
+		IAsyncArchive archive = await ArchiveFactory.OpenAsyncArchive(archivePath, options, token).ConfigureAwait(false);
 
 		await using ConfiguredAsyncDisposable archiveLifetime = archive.ConfigureAwait(false);
-		IAsyncReader reader = inspection.Type == ArchiveType.SevenZip || inspection.IsSolid ? await archive.ExtractAllEntriesAsync().ConfigureAwait(false) : await ReaderFactory.OpenAsyncReader(archivePath, cancellationToken: token).ConfigureAwait(false);
+		IAsyncReader reader = inspection.Type == ArchiveType.SevenZip || inspection.IsSolid
+			? await archive.ExtractAllEntriesAsync().ConfigureAwait(false)
+			: await ReaderFactory.OpenAsyncReader(archivePath, options, token).ConfigureAwait(false);
 
 		await using ConfiguredAsyncDisposable readerLifetime = reader.ConfigureAwait(false);
 		while (await reader.MoveToNextEntryAsync(token).ConfigureAwait(false))
@@ -57,7 +60,7 @@ internal static class ArchiveExtractor
 			}
 
 			_ = Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-			await reader.WriteEntryToFileAsync(destination, new ExtractionOptions { Overwrite = false, ExtractFullPath = false, CheckCrc = true }, token).ConfigureAwait(false);
+			await reader.WriteEntryToFileAsync(destination, new ExtractionOptions { Overwrite = false, ExtractFullPath = false }, token).ConfigureAwait(false);
 			done += entry.Size;
 			progress?.Report(total == 0 ? 100 : done * 100d / total);
 		}
